@@ -6,7 +6,7 @@ using MagicSwitcher.Service;
 
 namespace MagicSwitcher.UI;
 
-internal sealed class TrayApplicationContext : ApplicationContext
+internal sealed partial class TrayApplicationContext : ApplicationContext
 {
     private const string AppTitle = "MagicSwitcher";
 
@@ -137,6 +137,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             await CheckMicrophonesAsync();
         };
         _microphoneTimer.Start();
+        StartUpdateChecks();
 
         RefreshCable();
         RebuildMenu();
@@ -229,6 +230,11 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _menu.Items.Add(item);
         }
 
+        if (CreateUpdateItem() is { } updateItem)
+        {
+            _menu.Items.Add(updateItem);
+        }
+
         _menu.Items.Add(new ToolStripSeparator());
 
         if (others.Count > 0)
@@ -257,6 +263,10 @@ internal sealed class TrayApplicationContext : ApplicationContext
         {
             Enabled = !_audioRestarting,
             ToolTipText = Strings.TrayRestartAudioTooltip,
+        });
+        diagnostics.DropDownItems.Add(new ToolStripMenuItem(Strings.TrayCheckUpdates, null, async (_, _) => await CheckForUpdatesAsync(manual: true))
+        {
+            Enabled = !_updating,
         });
         diagnostics.DropDownItems.Add(new ToolStripSeparator());
         diagnostics.DropDownItems.Add(new ToolStripMenuItem(Strings.TrayOpenLog, null, (_, _) => OpenLog(Log.FilePath)));
@@ -937,6 +947,7 @@ internal sealed class TrayApplicationContext : ApplicationContext
             _topRowWatcher?.Dispose();
             _batteryTimer.Dispose();
             _microphoneTimer.Dispose();
+            _updateTimer.Dispose();
             _trayRetryTimer.Dispose();
             _shellWindow.Dispose();
             _monitor.Dispose();

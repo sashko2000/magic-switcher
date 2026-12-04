@@ -456,6 +456,36 @@
   <data name="MicrophoneLostText" xml:space="preserve">
     <value>«{0}» підключено без мікрофона. Натисніть тут або виберіть «Повернути мікрофон» у меню значка, щоб відновити його (звук перерветься на кілька секунд).</value>
   </data>
+  <data name="SettingsCheckUpdates" xml:space="preserve">
+    <value>Перевіряти оновлення раз на день (встановлюються лише за вашим клацанням)</value>
+  </data>
+  <data name="TrayCheckUpdates" xml:space="preserve">
+    <value>Перевірити оновлення</value>
+  </data>
+  <data name="TrayInstallUpdate" xml:space="preserve">
+    <value>Встановити версію {0}</value>
+  </data>
+  <data name="TrayDownloadUpdate" xml:space="preserve">
+    <value>Завантажити версію {0}</value>
+  </data>
+  <data name="TrayUpdating" xml:space="preserve">
+    <value>Оновлення до версії {0}…</value>
+  </data>
+  <data name="UpdateTitle" xml:space="preserve">
+    <value>Оновлення MagicSwitcher</value>
+  </data>
+  <data name="UpdateAvailable" xml:space="preserve">
+    <value>Доступна версія {0}. Клацніть, щоб встановити (Windows попросить права адміністратора).</value>
+  </data>
+  <data name="UpdateAvailablePortable" xml:space="preserve">
+    <value>Доступна версія {0}. Клацніть, щоб відкрити сторінку завантаження.</value>
+  </data>
+  <data name="UpdateNone" xml:space="preserve">
+    <value>У вас остання версія ({0}).</value>
+  </data>
+  <data name="UpdateFailed" xml:space="preserve">
+    <value>Оновлення не встановлено: {0}</value>
+  </data>
   <data name="AudioRestartDuringCall" xml:space="preserve">
     <value>{0} зараз користується мікрофоном — імовірно, триває дзвінок.
 

@@ -59,7 +59,9 @@ heuristics. What it does, and why:
   sign-in and lock screens while the keyboard does not work; and, only if you mark a macro for those screens, a helper
   that types that macro's text there;
 - **downloads Apple's Boot Camp update from Apple's servers** and installs the keyboard driver from it — only when you
-  click **Install driver**.
+  click **Install driver**;
+- **asks GitHub once a day for the latest release** of MagicSwitcher (can be turned off in the settings) and, only when
+  you click to install it, downloads its installer from GitHub.
 
 The app makes no other network connections and collects no data. All the source code is here, and the release archives
 are built from it by GitHub Actions (`.github/workflows/release.yml`). If your antivirus flags a release, please open
@@ -230,8 +232,9 @@ the Apple keyboard.
 - **Your keyboard**: its name and battery level with a check mark while it works here; **Connect “Name”** in bold when it
   does not (double-clicking the icon does the same; otherwise a double click opens the settings).
 - **Restore the microphone of “Name”**: appears only while a speaker or headset is connected without its microphone.
+- **Install version X**: appears only while a newer version is available (see [Updates](#updates)).
 - **Other devices**: the devices checked on the experimental tab, if any.
-- **Troubleshooting**: reconnect the keyboard anyway, **Restart Windows audio**, the logs.
+- **Troubleshooting**: reconnect the keyboard anyway, **Restart Windows audio**, **Check for updates**, the logs.
 
 ## Battery level
 
@@ -314,7 +317,7 @@ took the keyboard over (see above), and the tray's **Connect** goes through the 
 - **Keyboard** tab: your keyboard and **Restore at startup and sign-in**; the Apple driver, **top row** mode and
   **key remapping**; the **background service** (install, update or remove).
 - **General** tab: language, low battery warning threshold, notifications, start with Windows, and what to do when a
-  speaker or headset loses its microphone (notify; restore automatically).
+  speaker or headset loses its microphone (notify; restore automatically), and checking for updates.
 - **Other devices (experimental)** tab: other devices to show in the tray menu for a one-click reconnect, the
   **services to reconnect** for each Classic device (Automatic, or a manual selection) and the connection timeout.
 
@@ -355,6 +358,22 @@ The app runs without administrator rights. The actions that need them — reinst
 (`BluetoothSetServiceState` may return `ERROR_ACCESS_DENIED`), installing the Apple keyboard driver and restarting
 Windows audio — go through the background service when it is installed. Without the service, the app asks for a UAC
 confirmation when Windows denies an action.
+
+## Updates
+
+A minute after start and then once a day MagicSwitcher asks GitHub for the latest release. When there is a newer one,
+you get one notification and a bold **Install version X** item at the top of the tray menu; nothing is installed until
+you click one of them. Then the app downloads the release's `.msi`, checks it against the SHA-256 that GitHub
+publishes for every release file (a file that does not match is deleted, and nothing is installed) and starts it:
+Windows asks for administrator rights, and the installer upgrades in place — settings, pairings and the service stay,
+and the new version starts by itself. The installer's log is `%TEMP%\MagicSwitcher-update.log`.
+
+A copy started from the `.zip` cannot update itself: the item opens the release page instead. **Settings → General →
+Check for updates once a day** turns the check off; **Troubleshooting → Check for updates** checks right away.
+
+Updates are not installed silently by the background service on purpose: the app is not code-signed yet, so only the
+download over HTTPS and GitHub's checksum vouch for the file, and a program running as LocalSystem should not install
+something on that alone.
 
 ## Upgrading from Bluetooth Switcher
 
@@ -415,7 +434,7 @@ src/MagicSwitcher/
 │  ├─ HidBatteryReader.cs         — battery level from HID reports (incl. Apple)
 │  ├─ HidNative.cs                — shared hid.dll interop, HID collection lookup
 │  └─ Models.cs
-├─ Infrastructure/                — settings, log, autostart, UAC
+├─ Infrastructure/                — settings, log, autostart, UAC, updates from GitHub (Updater.cs)
 ├─ Service/
 │  ├─ ServiceHost.cs              — Windows service plumbing (SCM, sign-in/unlock/wake/display events)
 │  ├─ BluetoothService.cs         — the service: commands from the tray app

@@ -20,6 +20,8 @@ internal sealed class SettingsForm : Form
     private readonly CheckBox _notifications;
     private readonly CheckBox _watchMicrophone;
     private readonly CheckBox _restoreMicrophone;
+    private readonly CheckBox _checkUpdates;
+    private readonly string _updateNotifiedVersion;
     private readonly CheckBox _autoStart;
     private readonly ComboBox _language;
     private readonly Label _status;
@@ -198,6 +200,8 @@ internal sealed class SettingsForm : Form
             Margin = new Padding(22, 3, 3, 0),
         };
         _watchMicrophone.CheckedChanged += (_, _) => _restoreMicrophone.Enabled = _watchMicrophone.Checked;
+        _checkUpdates = new CheckBox { Text = Strings.SettingsCheckUpdates, AutoSize = true, Checked = settings.CheckForUpdates };
+        _updateNotifiedVersion = settings.UpdateNotifiedVersion;
         var restoreMicrophoneNote = new Label
         {
             Text = Strings.SettingsRestoreMicrophoneNote,
@@ -234,6 +238,8 @@ internal sealed class SettingsForm : Form
         options.SetColumnSpan(_restoreMicrophone, 2);
         options.Controls.Add(restoreMicrophoneNote, 0, 6);
         options.SetColumnSpan(restoreMicrophoneNote, 2);
+        options.Controls.Add(_checkUpdates, 0, 7);
+        options.SetColumnSpan(_checkUpdates, 2);
 
         // The form is shown modelessly (Show, not ShowDialog), so a button's DialogResult does not close it:
         // both buttons close the form explicitly.
@@ -991,6 +997,8 @@ internal sealed class SettingsForm : Form
             LowBatteryThreshold = (int)_lowBattery.Value,
             WatchMicrophone = _watchMicrophone.Checked,
             RestoreMicrophoneAutomatically = _watchMicrophone.Checked && _restoreMicrophone.Checked,
+            CheckForUpdates = _checkUpdates.Checked,
+            UpdateNotifiedVersion = _updateNotifiedVersion,
             Language = (_language.SelectedItem as LanguageItem)?.Code ?? "",
             AppleMediaKeysByDefault = AppleMediaKeysByDefault,
             AppleKeyMap = _keyMap,

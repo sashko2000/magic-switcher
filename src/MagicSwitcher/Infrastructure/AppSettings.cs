@@ -22,6 +22,12 @@ public sealed class AppSettings
     /// <summary>Restore a lost microphone without asking (restarts Windows audio, which interrupts sound for a few seconds).</summary>
     public bool RestoreMicrophoneAutomatically { get; set; }
 
+    /// <summary>Check GitHub for a newer version once a day and offer it (installed only when the user clicks).</summary>
+    public bool CheckForUpdates { get; set; } = true;
+
+    /// <summary>The newest version the user was already notified about, so that each version is announced once.</summary>
+    public string UpdateNotifiedVersion { get; set; } = "";
+
     /// <summary>UI language code ("en", "ru", "uk"); empty means the Windows display language.</summary>
     public string Language { get; set; } = "";
 
@@ -42,6 +48,8 @@ public sealed class AppSettings
         LowBatteryThreshold = LowBatteryThreshold,
         WatchMicrophone = WatchMicrophone,
         RestoreMicrophoneAutomatically = RestoreMicrophoneAutomatically,
+        CheckForUpdates = CheckForUpdates,
+        UpdateNotifiedVersion = UpdateNotifiedVersion,
         Language = Language,
         AppleMediaKeysByDefault = AppleMediaKeysByDefault,
         AppleKeyMap = AppleKeyMap.ToList(),

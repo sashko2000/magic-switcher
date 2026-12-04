@@ -164,6 +164,16 @@ internal static class Strings
     public static string MicrophoneLostText(object? arg0) => Format(nameof(MicrophoneLostText), arg0);
     public static string MicrophoneLostFixing(object? arg0) => Format(nameof(MicrophoneLostFixing), arg0);
     public static string AudioRestartDuringCall(object? arg0) => Format(nameof(AudioRestartDuringCall), arg0);
+    public static string SettingsCheckUpdates => Get(nameof(SettingsCheckUpdates));
+    public static string TrayCheckUpdates => Get(nameof(TrayCheckUpdates));
+    public static string TrayInstallUpdate(object? arg0) => Format(nameof(TrayInstallUpdate), arg0);
+    public static string TrayDownloadUpdate(object? arg0) => Format(nameof(TrayDownloadUpdate), arg0);
+    public static string TrayUpdating(object? arg0) => Format(nameof(TrayUpdating), arg0);
+    public static string UpdateTitle => Get(nameof(UpdateTitle));
+    public static string UpdateAvailable(object? arg0) => Format(nameof(UpdateAvailable), arg0);
+    public static string UpdateAvailablePortable(object? arg0) => Format(nameof(UpdateAvailablePortable), arg0);
+    public static string UpdateNone(object? arg0) => Format(nameof(UpdateNone), arg0);
+    public static string UpdateFailed(object? arg0) => Format(nameof(UpdateFailed), arg0);
     public static string TrayRestoreMicrophone(object? arg0) => Format(nameof(TrayRestoreMicrophone), arg0);
     public static string PullHint => Get(nameof(PullHint));
     public static string TrayOtherDevices => Get(nameof(TrayOtherDevices));
