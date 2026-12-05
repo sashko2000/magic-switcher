@@ -557,8 +557,14 @@ Restarting Windows audio cuts the sound in all apps for a few seconds, the call 
   <data name="MacroSignInShort" xml:space="preserve">
     <value>also on the sign-in screen</value>
   </data>
+  <data name="MacroNew" xml:space="preserve">
+    <value>New macro</value>
+  </data>
+  <data name="MacroReplace" xml:space="preserve">
+    <value>There is already a macro on {0}. Replace it?</value>
+  </data>
   <data name="MacroAdd" xml:space="preserve">
-    <value>Add as new</value>
+    <value>Add</value>
   </data>
   <data name="MacroRemove" xml:space="preserve">
     <value>Remove</value>

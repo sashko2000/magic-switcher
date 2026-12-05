@@ -557,8 +557,14 @@
   <data name="MacroSignInShort" xml:space="preserve">
     <value>также на экране входа</value>
   </data>
+  <data name="MacroNew" xml:space="preserve">
+    <value>Новый макрос</value>
+  </data>
+  <data name="MacroReplace" xml:space="preserve">
+    <value>На {0} уже есть макрос. Заменить его?</value>
+  </data>
   <data name="MacroAdd" xml:space="preserve">
-    <value>Добавить как новый</value>
+    <value>Добавить</value>
   </data>
   <data name="MacroRemove" xml:space="preserve">
     <value>Удалить</value>

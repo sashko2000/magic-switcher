@@ -196,6 +196,8 @@ internal static class Strings
     public static string MacroTokens => Get(nameof(MacroTokens));
     public static string MacroSignInShort => Get(nameof(MacroSignInShort));
     public static string MacroAdd => Get(nameof(MacroAdd));
+    public static string MacroNew => Get(nameof(MacroNew));
+    public static string MacroReplace(object? arg0) => Format(nameof(MacroReplace), arg0);
     public static string MacroRemove => Get(nameof(MacroRemove));
     public static string MacroInvalid => Get(nameof(MacroInvalid));
     public static string MacroTooMany(object? arg0) => Format(nameof(MacroTooMany), arg0);

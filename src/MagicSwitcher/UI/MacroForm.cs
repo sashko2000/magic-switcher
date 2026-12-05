@@ -11,6 +11,7 @@ internal sealed class MacroForm : Form
     private readonly CheckBox _ctrl, _alt, _shift, _win;
     private readonly ComboBox _key, _where;
     private readonly TextBox _text;
+    private readonly Button _add, _remove;
     private readonly List<KeyMacro> _macros;
     private bool _loading; // the editor is being filled from the list: not an edit
 
@@ -35,7 +36,11 @@ internal sealed class MacroForm : Form
         var note = new Label { Text = Strings.MacroNote, AutoSize = true, MaximumSize = new Size(560, 0), Margin = new Padding(3, 3, 3, 10) };
 
         _list = new ListBox { Width = 560, Height = 110, IntegralHeight = false };
-        _list.SelectedIndexChanged += (_, _) => LoadSelected();
+        _list.SelectedIndexChanged += (_, _) =>
+        {
+            LoadSelected();
+            UpdateButtons();
+        };
 
         _ctrl = new CheckBox { Text = "Control", AutoSize = true };
         _alt = new CheckBox { Text = "Option", AutoSize = true };
@@ -69,7 +74,8 @@ internal sealed class MacroForm : Form
         _where.SelectedIndex = 0;
         var whereNote = new Label { Text = Strings.MacroWhereNote, AutoSize = true, ForeColor = SystemColors.GrayText, MaximumSize = new Size(440, 0) };
 
-        // Editing the fields changes the selected macro right away (no separate "apply" step to forget).
+        // With a macro selected, editing the fields changes it right away (no separate "apply" step to forget). With
+        // none selected (after "New macro", or when there are none yet) the fields are a new macro that "Add" adds.
         foreach (var box in new[] { _ctrl, _alt, _shift, _win })
         {
             box.CheckedChanged += (_, _) => ApplyToSelected();
@@ -79,12 +85,14 @@ internal sealed class MacroForm : Form
         _where.SelectedIndexChanged += (_, _) => ApplyToSelected();
         _text.TextChanged += (_, _) => ApplyToSelected();
 
-        var add = new Button { Text = Strings.MacroAdd, AutoSize = true };
-        add.Click += (_, _) => AddOrReplace();
-        var remove = new Button { Text = Strings.MacroRemove, AutoSize = true };
-        remove.Click += (_, _) => RemoveSelected();
+        var create = new Button { Text = Strings.MacroNew, AutoSize = true };
+        create.Click += (_, _) => StartNew();
+        _add = new Button { Text = Strings.MacroAdd, AutoSize = true };
+        _add.Click += (_, _) => AddNew();
+        _remove = new Button { Text = Strings.MacroRemove, AutoSize = true };
+        _remove.Click += (_, _) => RemoveSelected();
         var edit = new FlowLayoutPanel { AutoSize = true, Margin = new Padding(0, 6, 0, 0) };
-        edit.Controls.AddRange([add, remove]);
+        edit.Controls.AddRange([create, _add, _remove]);
 
         var editor = new TableLayoutPanel { AutoSize = true, ColumnCount = 2, Margin = new Padding(0, 10, 0, 0) };
         editor.Controls.Add(new Label { Text = Strings.MacroKey, AutoSize = true, Anchor = AnchorStyles.Left }, 0, 0);
@@ -98,7 +106,17 @@ internal sealed class MacroForm : Form
         editor.Controls.Add(edit, 1, 5);
 
         var ok = new Button { Text = Strings.SettingsSave, AutoSize = true, DialogResult = DialogResult.OK };
-        ok.Click += (_, _) => Result = _macros.ToList();
+        ok.Click += (_, _) =>
+        {
+            // A new macro typed in but not added yet: add it rather than lose it.
+            if (_list.SelectedIndex < 0 && _text.Text.Length > 0 && !AddNew())
+            {
+                DialogResult = DialogResult.None; // keep the window open
+                return;
+            }
+
+            Result = _macros.ToList();
+        };
         var cancel = new Button { Text = Strings.SettingsCancel, AutoSize = true, DialogResult = DialogResult.Cancel };
         CancelButton = cancel;
 
@@ -114,6 +132,40 @@ internal sealed class MacroForm : Form
         Controls.Add(root);
 
         FillList(select: _macros.Count > 0 ? 0 : -1); // selected: the fields below edit it
+        if (_macros.Count == 0)
+        {
+            StartNew();
+        }
+
+        UpdateButtons();
+    }
+
+    private void UpdateButtons()
+    {
+        _add.Enabled = _list.SelectedIndex < 0;
+        _remove.Enabled = _list.SelectedIndex >= 0;
+    }
+
+    /// <summary>"New macro": nothing selected, empty fields on a key that is still free.</summary>
+    private void StartNew()
+    {
+        _loading = true;
+        try
+        {
+            _list.ClearSelected();
+            _ctrl.Checked = _alt.Checked = _shift.Checked = _win.Checked = false;
+            var used = _macros.Where(m => !m.Ctrl && !m.Alt && !m.Shift && !m.Win).Select(m => m.Key).ToHashSet();
+            _key.SelectedItem = _key.Items.Cast<KeyItem>().FirstOrDefault(k => !used.Contains(k.Key)) ?? _key.Items[0];
+            _text.Text = "";
+            _where.SelectedIndex = 0;
+        }
+        finally
+        {
+            _loading = false;
+        }
+
+        UpdateButtons();
+        _text.Focus();
     }
 
     public static string Describe(KeyMacro macro) =>
@@ -189,6 +241,12 @@ internal sealed class MacroForm : Form
             return;
         }
 
+        // The key of another macro: do not make two macros on one key.
+        if (_macros.Where((m, i) => i != index).Any(m => m.DescribeTrigger() == macro.DescribeTrigger()))
+        {
+            return;
+        }
+
         _macros[index] = macro;
         _loading = true;
         try
@@ -202,25 +260,31 @@ internal sealed class MacroForm : Form
         }
     }
 
-    /// <summary>Adds the macro from the editor as a new one; one with the same key replaces the old one.</summary>
-    private void AddOrReplace()
+    /// <summary>Adds the macro from the fields as a new one (after asking, it replaces one on the same key).</summary>
+    private bool AddNew()
     {
         var macro = FromEditor();
         if (!macro.IsValid)
         {
             MessageBox.Show(this, Strings.MacroInvalid, Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
+            return false;
         }
 
         int existing = _macros.FindIndex(m => m.DescribeTrigger() == macro.DescribeTrigger());
         if (existing >= 0)
         {
+            if (MessageBox.Show(this, Strings.MacroReplace(macro.DescribeTrigger()), Text, MessageBoxButtons.YesNo,
+                    MessageBoxIcon.Question) != DialogResult.Yes)
+            {
+                return false;
+            }
+
             _macros[existing] = macro;
         }
         else if (_macros.Count >= KeyMacro.MaxCount)
         {
             MessageBox.Show(this, Strings.MacroTooMany(KeyMacro.MaxCount), Text, MessageBoxButtons.OK, MessageBoxIcon.Information);
-            return;
+            return false;
         }
         else
         {
@@ -229,6 +293,7 @@ internal sealed class MacroForm : Form
         }
 
         FillList(existing);
+        return true;
     }
 
     private void RemoveSelected()
@@ -238,6 +303,12 @@ internal sealed class MacroForm : Form
         {
             _macros.RemoveAt(index);
             FillList(Math.Min(index, _macros.Count - 1));
+            if (_macros.Count == 0)
+            {
+                StartNew();
+            }
+
+            UpdateButtons();
         }
     }
 
