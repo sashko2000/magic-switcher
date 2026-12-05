@@ -89,11 +89,19 @@ internal sealed partial class TrayApplicationContext
 
     private async Task InstallUpdateAsync()
     {
-        var update = _update;
-        if (update is null || _updating)
+        if (_update is null || _updating)
         {
             return;
         }
+
+        // The item may be a day old: install what is the latest now (a newer release may have come out meanwhile).
+        if (await Updater.CheckAsync() is { } latest && latest.Version >= _update.Version)
+        {
+            _update = latest;
+            _updateCheckedAt = DateTime.UtcNow;
+        }
+
+        var update = _update;
 
         if (!Updater.CanInstall || update.MsiUrl is null || update.Sha256 is null)
         {
