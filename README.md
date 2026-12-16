@@ -273,6 +273,13 @@ seconds, also during a call; it needs the background service). A device counts a
 minute without one, and it is repaired automatically at most once in 15 minutes (or again after you turn the device off
 and on): when the repair does not help, the tray menu item stays for another try.
 
+Often the microphone is missing right after the device connects: Windows loads the device's Hands-Free driver but does
+not finish the Hands-Free connection with it, and never tries again (seen with different speakers and headphones, with
+Intel's or Microsoft's Bluetooth audio driver). So when a device connects without a microphone, MagicSwitcher waits
+15 seconds and, if the microphone is still not there, restarts only that device's Hands-Free profile: the microphone
+appears in a couple of seconds, music keeps playing, and Windows audio is not restarted. This happens once per
+connection, needs the background service, and not while an app records from a microphone.
+
 No automatic repair during a call: while any app records from a microphone (Teams, Zoom, a browser — Windows keeps
 this for its microphone privacy indicator), the repair waits, and after the app lets the microphone go it waits 30 more
 seconds, because the device then switches back from Hands-Free and may come back by itself. Choosing **Restore the

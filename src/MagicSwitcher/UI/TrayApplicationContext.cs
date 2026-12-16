@@ -713,6 +713,11 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
                 return;
             }
 
+            foreach (var device in _microphones.JustConnectedWithoutMicrophone)
+            {
+                _ = RestartHandsFreeAsync(device);
+            }
+
             // A device that is no longer "lost" got its microphone back or disconnected. Right after a repair that is the
             // repair's own reconnect; later it is the user turning the device off and on — a fresh start, so it may be
             // repaired again without waiting (that is what helped when repeated repairs alone did not).
@@ -788,6 +793,69 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         finally
         {
             _microphoneChecking = false;
+        }
+    }
+
+    /// <summary>
+    /// A speaker or headset that has just connected without its microphone: Windows loaded the Hands-Free driver but
+    /// did not finish the Hands-Free connection with the device, and does not try again. Restarting only that profile
+    /// brings the microphone in a couple of seconds; music keeps playing and Windows audio is not restarted. Once per
+    /// connection, only through the background service (no UAC prompt out of the blue), and not during a call.
+    /// </summary>
+    private async Task RestartHandsFreeAsync(SavedDevice device)
+    {
+        if (ServiceInstaller.GetState() != ServiceState.Running)
+        {
+            return;
+        }
+
+        _microphones.MarkNudged(device.Address);
+        try
+        {
+            // The microphone usually appears within seconds of connecting: give it time first.
+            await Task.Delay(TimeSpan.FromSeconds(15));
+            if (!_settings.WatchMicrophone || _audioRestarting || _busy.Contains(device.Key))
+            {
+                return;
+            }
+
+            if (!await MicrophoneWatcher.IsWithoutMicrophoneAsync(device.Address))
+            {
+                Log.Info($"[{device.DisplayName}] the microphone appeared by itself after connecting");
+                return;
+            }
+
+            if (MicrophoneUse.AppsRecording() is { Count: > 0 } apps)
+            {
+                Log.Info($"[{device.DisplayName}] connected without a microphone, but {string.Join(", ", apps)} is recording: leaving it");
+                return;
+            }
+
+            var installed = await Task.Run(() => NativeBluetooth.TryGetInstalledServices(device.Address));
+            Guid? profile = installed?.Contains(NativeBluetooth.HandsFreeServiceClass) == true ? NativeBluetooth.HandsFreeServiceClass
+                : installed?.Contains(NativeBluetooth.HeadsetServiceClass) == true ? NativeBluetooth.HeadsetServiceClass
+                : null;
+            if (profile is not { } service)
+            {
+                return;
+            }
+
+            Log.Info($"[{device.DisplayName}] connected without a microphone: restarting its Hands-Free profile");
+            int error = await PrivilegedActions.ReinstallServicesAsync(device.Address, [service], full: false, CancellationToken.None);
+            if (error != 0)
+            {
+                Log.Info($"[{device.DisplayName}] restarting Hands-Free -> {error}");
+                return;
+            }
+
+            bool? microphone = await AudioEndpoints.WaitForMicrophoneAsync(device, TimeSpan.FromSeconds(15), CancellationToken.None);
+            Log.Info(microphone == true
+                ? $"[{device.DisplayName}] the microphone is there now"
+                : $"[{device.DisplayName}] still no microphone after restarting Hands-Free");
+        }
+        catch (Exception ex)
+        {
+            Log.Error($"Failed to restart Hands-Free of '{device.DisplayName}'", ex);
         }
     }
 

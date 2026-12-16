@@ -22,6 +22,15 @@ internal sealed class MicrophoneWatcher
 
     private readonly Dictionary<ulong, int> _misses = [];
     private readonly Dictionary<ulong, SavedDevice> _lost = [];
+    private HashSet<ulong> _connected = []; // audio devices with Hands-Free that were connected at the previous check
+    private readonly HashSet<ulong> _nudged = []; // their Hands-Free was restarted during this connection
+
+    /// <summary>
+    /// Found by the last check: devices that connected since the check before and have no microphone yet. Windows
+    /// sometimes loads the Hands-Free driver but never finishes the Hands-Free connection with the device; restarting
+    /// that profile alone brings the microphone in two seconds. Each device is listed once per connection.
+    /// </summary>
+    public IReadOnlyList<SavedDevice> JustConnectedWithoutMicrophone { get; private set; } = [];
 
     /// <summary>Devices currently known to be without their microphone.</summary>
     public IReadOnlyCollection<SavedDevice> Lost => _lost.Values;
@@ -29,8 +38,15 @@ internal sealed class MicrophoneWatcher
     /// <summary>Checks the connected audio devices. Returns the ones whose microphone was found lost just now.</summary>
     public async Task<IReadOnlyList<SavedDevice>> CheckAsync()
     {
-        var missing = await FindWithoutMicrophoneAsync();
+        var (connected, missing) = await FindAsync();
         var found = new List<SavedDevice>();
+
+        _nudged.IntersectWith(connected); // a device that disconnected gets a fresh start
+        JustConnectedWithoutMicrophone = missing
+            .Where(m => !_connected.Contains(m.Key) && !_nudged.Contains(m.Key))
+            .Select(m => m.Value)
+            .ToList();
+        _connected = connected;
 
         foreach (ulong address in _misses.Keys.Where(a => !missing.ContainsKey(a)).ToList())
         {
@@ -69,11 +85,21 @@ internal sealed class MicrophoneWatcher
     {
         _misses.Clear();
         _lost.Clear();
+        _connected.Clear();
+        JustConnectedWithoutMicrophone = [];
     }
 
-    private static async Task<Dictionary<ulong, SavedDevice>> FindWithoutMicrophoneAsync()
+    /// <summary>Its Hands-Free profile is being restarted: do not offer it again during this connection.</summary>
+    public void MarkNudged(ulong address) => _nudged.Add(address);
+
+    /// <summary>Whether the device is connected with Hands-Free enabled and still has no microphone.</summary>
+    public static async Task<bool> IsWithoutMicrophoneAsync(ulong address) => (await FindAsync()).Missing.ContainsKey(address);
+
+    /// <summary>Connected audio devices with Hands-Free enabled, and those of them without a microphone.</summary>
+    private static async Task<(HashSet<ulong> Connected, Dictionary<ulong, SavedDevice> Missing)> FindAsync()
     {
         var result = new Dictionary<ulong, SavedDevice>();
+        var withHandsFree = new HashSet<ulong>();
         try
         {
             string selector = BluetoothDevice.GetDeviceSelectorFromConnectionStatus(BluetoothConnectionStatus.Connected);
@@ -103,6 +129,8 @@ internal sealed class MicrophoneWatcher
                     continue;
                 }
 
+                withHandsFree.Add(saved.Address);
+
                 // A microphone disabled in the Sound settings still has its endpoint: that is not a loss either.
                 if (await AudioEndpoints.HasMicrophoneAsync(saved, includeDisabled: true) == false)
                 {
@@ -115,6 +143,6 @@ internal sealed class MicrophoneWatcher
             Log.Info($"Microphone watch failed: {ex.GetType().Name}: {ex.Message}");
         }
 
-        return result;
+        return (withHandsFree, result);
     }
 }
