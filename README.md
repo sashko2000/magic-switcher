@@ -13,20 +13,13 @@ Windows PC and a Mac, an iPad, a phone or another PC:
   as they are;
 - **shows the battery level** of the keyboard in the tray and warns when it runs low.
 
-It also helps with Bluetooth audio:
-
-- **notices a speaker or headset that lost its microphone** (“Connected audio” instead of “Connected mic, audio”) and
-  brings it back in one click, or automatically;
-- **Restart Windows audio** (tray menu → Troubleshooting): when sound or the microphone stops working everywhere and
-  otherwise only a reboot would help.
-
-And, as an experimental extra, it is a **one-click reconnector for other Bluetooth devices** paired with Windows: other
-multi-host keyboards and mice (Logitech, Keychron, Microsoft…), speakers and headphones, with their battery level.
+Bluetooth speakers and headsets (a lost microphone, Restart Windows audio, one-click reconnect of other devices) moved
+to a separate app, [SoundLink Helper](https://github.com/sashko2000/SoundLink-Helper).
 
 Tested with Apple Magic Keyboard A2450 (2021); the Fn driver supports Magic Keyboard 2015–2021.
 
 <p align="center">
-  <img src="docs/tray-menu.png" alt="Tray menu: Magic Keyboard with its battery level, Restore the microphone of a speaker, Troubleshooting submenu" width="551">
+  <img src="docs/tray-menu.png" alt="Tray menu: Magic Keyboard with its battery level, Troubleshooting submenu" width="551">
 </p>
 
 <p align="center">
@@ -231,10 +224,9 @@ the Apple keyboard.
 
 - **Your keyboard**: its name and battery level with a check mark while it works here; **Connect “Name”** in bold when it
   does not (double-clicking the icon does the same; otherwise a double click opens the settings).
-- **Restore the microphone of “Name”**: appears only while a speaker or headset is connected without its microphone.
 - **Install version X**: appears only while a newer version is available (see [Updates](#updates)).
 - **Other devices**: the devices checked on the experimental tab, if any.
-- **Troubleshooting**: reconnect the keyboard anyway, **Restart Windows audio**, **Check for updates**, the logs.
+- **Troubleshooting**: reconnect the keyboard anyway, **Check for updates**, the logs.
 
 ## Battery level
 
@@ -249,84 +241,24 @@ If a connected device reports its battery level, it is shown in the menu item
 
 When the level drops to the configured threshold (15% by default, 0 turns it off), a notification is shown.
 
-## Sound stopped working everywhere: Restart Windows audio
+## How connecting works
 
-On some laptops the audio driver occasionally gets stuck: the speakers, the microphone and Bluetooth audio stop working
-at once (on Intel Smart Sound laptops Bluetooth audio goes through the same audio DSP), turning the speaker off and on does
-not help, and a reboot does. **Restart Windows audio** (tray menu → **Troubleshooting**) restarts the Windows audio services
-(`AudioEndpointBuilder`, `Audiosrv` and the services that depend on them) and, while they are stopped, the audio DSP's
-Bluetooth devices (“Intel Smart Sound Technology for Bluetooth Audio / LE Audio”: when that path gets stuck, a speaker's
-microphone does not come back even after reconnecting all its audio profiles). Then it reconnects the selected speakers
-and headsets that are connected. It goes through the background service (no prompt) or asks for a UAC confirmation.
+When you click **Connect** in the tray, the app asks the background service to bring the keyboard here (pairing it
+again without the Windows dialog if another host took it, see above). Without the service:
 
-### A speaker or headset that loses its microphone
+1. An uncached SDP query makes the adapter page the keyboard.
+2. If that is not enough, its HID service is reinstalled (`BluetoothSetServiceState` disable → enable), and Windows
+   initiates the connection again.
+3. The app waits until the connection has held steadily for a few seconds and shows a notification.
 
-Sometimes a Bluetooth speaker or headset stays connected but Windows shows it as “Connected audio” instead of
-“Connected mic, audio”: the microphone is gone and reconnecting the device does not bring it back. MagicSwitcher checks
-every connected Bluetooth audio device (selected in settings or not) twice a minute. When one has Hands-Free enabled but
-no microphone, you get a notification: click it, or choose **Restore the microphone of “Name”** in the tray menu (it is
-the same action as **Restart Windows audio**).
-
-**Settings → General** has two options: *Notify when a Bluetooth speaker or headset loses its microphone* (on by default)
-and *Restore the microphone automatically* (off by default: restarting audio interrupts sound in all apps for a few
-seconds, also during a call; it needs the background service). A device counts as having lost its microphone after a
-minute without one, and it is repaired automatically at most once in 15 minutes (or again after you turn the device off
-and on): when the repair does not help, the tray menu item stays for another try.
-
-Often the microphone is missing right after the device connects: Windows loads the device's Hands-Free driver but does
-not finish the Hands-Free connection with it, and never tries again (seen with different speakers and headphones, with
-Intel's or Microsoft's Bluetooth audio driver). So when a device connects without a microphone, MagicSwitcher waits
-15 seconds and, if the microphone is still not there, restarts only that device's Hands-Free profile: the microphone
-appears in a couple of seconds, music keeps playing, and Windows audio is not restarted. This happens once per
-connection, needs the background service, and not while an app records from a microphone.
-
-No automatic repair during a call: while any app records from a microphone (Teams, Zoom, a browser — Windows keeps
-this for its microphone privacy indicator), the repair waits, and after the app lets the microphone go it waits 30 more
-seconds, because the device then switches back from Hands-Free and may come back by itself. Choosing **Restore the
-microphone** or **Restart Windows audio** yourself during a call asks first.
-
-## Other devices and how connecting works
-
-1. On the **Other devices (experimental)** tab of the settings, check any paired devices (the list comes from Windows: Classic and BLE): other multi-host
-   keyboards, speakers, headphones, mice.
-2. Each of them gets an item under **Other devices** in the tray icon menu:
-   - **Connect “Name”** if the device is not connected to this PC;
-   - **Reconnect “Name”** with a check mark if it is connected.
-3. When you click the item:
-   - **Classic (BR/EDR), not connected**:
-     1. An uncached SDP query makes the adapter page the device.
-     2. If that is not enough, the device's standard profiles are reinstalled
-        (`BluetoothSetServiceState` disable → enable), and Windows initiates the connection again.
-   - **Classic, already connected**: only the services selected for the device are reinstalled
-     (by default HID for keyboards/mice and all audio profiles — A2DP, Hands-Free, Headset, AVRCP — for speakers
-     and headsets: re-enabling only Hands-Free while A2DP keeps the device connected often does not bring the
-     microphone back). This is the same as “Disconnect → Connect” in Windows Settings. Each service takes about 3 seconds.
-   - **BLE**: `GattSession.MaintainConnection = true` plus an uncached GATT query.
-     The public Windows API offers no way to force-disconnect an active BLE connection.
-4. The app waits until the connection has held steadily for a few seconds and shows a notification.
-   For a speaker or headset it also checks that the microphone (the Hands-Free capture endpoint) is back; if the device
-   came back with audio only, all audio profiles are reconnected once more, and if the microphone is still missing,
-   the notification says so.
-
-> ⚠️ The result depends on the device firmware. Many multi-channel keyboards (Logitech MX Keys/K380/K780, Keychron,
-> Microsoft, etc.) accept an incoming connection from a host paired on another channel and switch over by themselves.
-> Apple Magic Keyboard has a single channel and needs to be paired again after another host: that is what the
-> background service does. Some only listen on the active channel; those cannot be
-> switched from software at all. Speakers that support only one connection at a time may also refuse
-> until they are disconnected from the other computer.
-
-Without the service, the app does not pair devices: it works with devices that are already paired with Windows.
-For keyboards marked **Restore at startup and sign-in**, the service also handles the case where another host
-took the keyboard over (see above), and the tray's **Connect** goes through the service.
+Without the service, the app does not pair devices: it works with a keyboard that is already paired with Windows.
 
 ## Settings
 
 - **Keyboard** tab: your keyboard and **Restore at startup and sign-in**; the Apple driver, **top row** mode and
   **key remapping**; the **background service** (install, update or remove).
-- **General** tab: language, low battery warning threshold, notifications, start with Windows, and what to do when a
-  speaker or headset loses its microphone (notify; restore automatically), and checking for updates.
-- **Other devices (experimental)** tab: other devices to show in the tray menu for a one-click reconnect, the
-  **services to reconnect** for each Classic device (Automatic, or a manual selection) and the connection timeout.
+- **General** tab: language, low battery warning threshold, notifications, start with Windows, and checking for
+  updates.
 
 ## Languages
 
@@ -362,8 +294,7 @@ dotnet publish src/MagicSwitcher -c Release -r win-x64 --self-contained true -o 
 ## Administrator rights
 
 The app runs without administrator rights. The actions that need them — reinstalling device services
-(`BluetoothSetServiceState` may return `ERROR_ACCESS_DENIED`), installing the Apple keyboard driver and restarting
-Windows audio — go through the background service when it is installed. Without the service, the app asks for a UAC
+(`BluetoothSetServiceState` may return `ERROR_ACCESS_DENIED`) and installing the Apple keyboard driver — go through the background service when it is installed. Without the service, the app asks for a UAC
 confirmation when Windows denies an action.
 
 ## Updates
@@ -395,15 +326,15 @@ Pushing a version tag builds the app on GitHub Actions and publishes a release w
 (`.github/workflows/release.yml`); the version is taken from the tag:
 
 ```powershell
-git tag v1.5.10
-git push origin v1.5.10
+git tag v1.6.0
+git push origin v1.6.0
 ```
 
 The installer is a WiX project (`installer/`, MSI). To build it locally:
 
 ```powershell
 dotnet publish src/MagicSwitcher -c Release -r win-x64 --self-contained true -p:DebugType=none -o publish\MagicSwitcher
-dotnet build installer -c Release -p:Version=1.5.10 -p:AppDir="$PWD\publish\MagicSwitcher"
+dotnet build installer -c Release -p:Version=1.6.0 -p:AppDir="$PWD\publish\MagicSwitcher"
 ```
 
 The service is not described in the MSI tables: the installer calls `MagicSwitcher.exe --install-service` and
@@ -413,7 +344,7 @@ The service is not described in the MSI tables: the installer calls `MagicSwitch
 
 | Path | Purpose |
 |---|---|
-| `%AppData%\MagicSwitcher\settings.json` | settings (selected devices and services, timeout, language, battery threshold) |
+| `%AppData%\MagicSwitcher\settings.json` | settings (the keyboard, key mappings, macros, language, battery threshold) |
 | `%AppData%\MagicSwitcher\log.txt` | log (tray menu → **Troubleshooting** → **Open log**) |
 | `%ProgramFiles%\MagicSwitcher\` | the service's copy of the app |
 | `%ProgramData%\MagicSwitcher\service.json` | devices the service restores, remapped keys |
@@ -431,9 +362,7 @@ src/MagicSwitcher/
 ├─ Bluetooth/
 │  ├─ BluetoothManager.cs         — device enumeration and reconnect logic
 │  ├─ DeviceStatusMonitor.cs      — tracks ConnectionStatus for the menu
-│  ├─ AudioEndpoints.cs           — does a speaker or headset have its microphone
-│  ├─ MicrophoneWatcher.cs        — notices connected audio devices that lost it
-│  ├─ MicrophoneUse.cs            — which apps record from a microphone now (no repair during a call)
+│  ├─ AudioEndpoints.cs           — does a speaker or headset have its microphone (after a reconnect)
 │  ├─ NativeBluetooth.cs          — P/Invoke to bthprops.cpl (service reinstall)
 │  ├─ NativeBluetooth.Pairing.cs  — pairing without the Windows dialog
 │  ├─ NativeBluetooth.LinkKey.cs  — does the device still accept the stored link key
@@ -450,8 +379,7 @@ src/MagicSwitcher/
 │  ├─ ServiceInstaller.cs         — installs to Program Files, registers / removes the service
 │  ├─ PrivilegedActions.cs        — admin actions: through the service, or with UAC
 │  ├─ RemapHelper.cs              — runs the key remapper as SYSTEM in the user's session
-│  ├─ StatusOverlay.cs            — status line on the sign-in and lock screens (KeyboardStatus.cs: what it shows)
-│  └─ WindowsAudio.cs             — restarts the audio services and Intel Smart Sound Bluetooth audio
+│  └─ StatusOverlay.cs            — status line on the sign-in and lock screens (KeyboardStatus.cs: what it shows)
 ├─ Keyboard/
 │  ├─ AppleKeyboardDriver.cs      — downloads/installs Apple's keyboard driver, Fn mode
 │  ├─ KeyRemapper.cs              — remaps keys of Apple keyboards only (hook + raw input), Fn Lock

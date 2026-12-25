@@ -32,19 +32,8 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     private FileSystemWatcher? _topRowWatcher;
     private string? _topRowWatchedPath;
     private bool _topRowFKeys;
-    private bool _audioRestarting;
-    private readonly MicrophoneWatcher _microphones = new();
-    private readonly Dictionary<string, DateTime> _microphoneHandledAt = []; // device key -> last notification or automatic repair
-    private static readonly TimeSpan MicrophoneRetryAfter = TimeSpan.FromMinutes(15);
-    private DateTime _audioRepairEndedAt = DateTime.MinValue;
-    // Automatic repair waits while an app records from a microphone (a call), and then 30 s more: the device switches
-    // back from Hands-Free after the call and may miss its microphone for a moment on its own.
-    private static readonly TimeSpan MicrophoneFreeFor = TimeSpan.FromSeconds(30);
-    private readonly HashSet<string> _microphoneRepairPending = [];
-    private bool _microphoneWasBusy;
-    private DateTime _microphoneFreedAt = DateTime.MinValue;
-    private readonly System.Windows.Forms.Timer _microphoneTimer = new() { Interval = (int)TimeSpan.FromSeconds(30).TotalMilliseconds };
-    private bool _microphoneChecking;
+    // Plugging the keyboard's cable in or out does not always raise a Bluetooth event: look every 30 s.
+    private readonly System.Windows.Forms.Timer _cableTimer = new() { Interval = (int)TimeSpan.FromSeconds(30).TotalMilliseconds };
     private Action? _balloonAction;
     private SettingsForm? _settingsForm;
 
@@ -52,6 +41,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
     {
         bool firstRun = !File.Exists(SettingsStore.FilePath);
         _settings = SettingsStore.Load();
+        DropOtherDevices();
         AppLanguage.Apply(_settings.Language);
         if (ServiceInstaller.RunsFromInstallDirectory)
         {
@@ -127,16 +117,14 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         };
         _batteryTimer.Tick += (_, _) => _ = RefreshBatteryAsync();
         _batteryTimer.Start();
-        _microphoneTimer.Tick += async (_, _) =>
+        _cableTimer.Tick += (_, _) =>
         {
             if (RefreshCable())
             {
                 RebuildMenu();
             }
-
-            await CheckMicrophonesAsync();
         };
-        _microphoneTimer.Start();
+        _cableTimer.Start();
         StartUpdateChecks();
 
         RefreshCable();
@@ -146,6 +134,27 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         if (_settings.Devices.Count == 0)
         {
             Notify(Strings.TraySelectDeviceTitle, Strings.TraySelectDeviceText, ToolTipIcon.Info);
+        }
+    }
+
+    /// <summary>
+    /// Up to 1.5 the menu also had "other devices" (speakers, headphones…); that part moved to SoundLink Helper. The
+    /// keyboard is the device restored at startup; the rest is dropped once.
+    /// </summary>
+    private void DropOtherDevices()
+    {
+        if (_settings.Devices.Any(d => d.RestoreAtStartup) && _settings.Devices.Any(d => !d.RestoreAtStartup))
+        {
+            Log.Info($"Other devices moved to SoundLink Helper: {string.Join(", ", _settings.Devices.Where(d => !d.RestoreAtStartup).Select(d => d.DisplayName))}");
+            _settings.Devices = _settings.Devices.Where(d => d.RestoreAtStartup).ToList();
+            try
+            {
+                SettingsStore.Save(_settings); // before the tray icon exists: no notification on failure
+            }
+            catch (Exception ex)
+            {
+                Log.Error("Failed to save settings", ex);
+            }
         }
     }
 
@@ -202,8 +211,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         _menu.Items.Clear();
         old.ForEach(i => i.Dispose());
 
-        var keyboards = _settings.Devices.Where(d => d.RestoreAtStartup).ToList();
-        var others = _settings.Devices.Where(d => !d.RestoreAtStartup).ToList();
+        var keyboards = _settings.Devices;
 
         if (_settings.Devices.Count == 0)
         {
@@ -215,38 +223,12 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
             _menu.Items.Add(CreateKeyboardItem(device));
         }
 
-        // A speaker or headset without its microphone (or the repair in progress).
-        if (_audioRestarting)
-        {
-            _menu.Items.Add(new ToolStripMenuItem(Strings.TrayRestartingAudio) { Enabled = false });
-        }
-        else if (_microphones.Lost.Count > 0)
-        {
-            var item = new ToolStripMenuItem(Strings.TrayRestoreMicrophone(LostMicrophoneNames()), null, async (_, _) => await RestartAudioAsync(confirm: true))
-            {
-                ToolTipText = Strings.TrayRestartAudioTooltip,
-            };
-            item.Font = new Font(item.Font, FontStyle.Bold);
-            _menu.Items.Add(item);
-        }
-
         if (CreateUpdateItem() is { } updateItem)
         {
             _menu.Items.Add(updateItem);
         }
 
         _menu.Items.Add(new ToolStripSeparator());
-
-        if (others.Count > 0)
-        {
-            var submenu = new ToolStripMenuItem(Strings.TrayOtherDevices);
-            foreach (var device in others)
-            {
-                submenu.DropDownItems.Add(CreateDeviceItem(device));
-            }
-
-            _menu.Items.Add(submenu);
-        }
 
         var diagnostics = new ToolStripMenuItem(Strings.TrayTroubleshooting);
         foreach (var device in keyboards.Where(d => !_busy.Contains(d.Key) && _monitor.IsConnected(d) == true))
@@ -259,11 +241,6 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
             });
         }
 
-        diagnostics.DropDownItems.Add(new ToolStripMenuItem(Strings.TrayRestartAudio, null, async (_, _) => await RestartAudioAsync(confirm: true))
-        {
-            Enabled = !_audioRestarting,
-            ToolTipText = Strings.TrayRestartAudioTooltip,
-        });
         diagnostics.DropDownItems.Add(new ToolStripMenuItem(Strings.TrayCheckUpdates, null, async (_, _) => await CheckForUpdatesAsync(manual: true))
         {
             Enabled = !_updating,
@@ -330,32 +307,6 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
             ToolTipText = Strings.TrayConnectTooltip,
         };
         item.Font = new Font(item.Font, FontStyle.Bold); // also the double-click action
-        return item;
-    }
-
-    /// <summary>Another device (experimental): "Connect" or, with a check mark, "Reconnect".</summary>
-    private ToolStripMenuItem CreateDeviceItem(SavedDevice device)
-    {
-        bool busy = _busy.Contains(device.Key);
-        bool? connected = _monitor.IsConnected(device);
-
-        string text = busy ? Strings.TrayConnecting(device.DisplayName)
-            : connected == true ? Strings.TrayReconnect(device.DisplayName)
-            : connected == null ? Strings.TrayConnectNotFound(device.DisplayName)
-            : Strings.TrayConnect(device.DisplayName);
-
-        if (!busy && connected == true && _battery.TryGetValue(device.Key, out int level))
-        {
-            text = Strings.TrayItemBattery(text, level);
-        }
-
-        var item = new ToolStripMenuItem(text)
-        {
-            Checked = connected == true,
-            Enabled = !busy,
-            ToolTipText = connected == true ? Strings.TrayReconnectTooltip : Strings.TrayConnectTooltip,
-        };
-        item.Click += async (_, _) => await ReconnectAsync(device);
         return item;
     }
 
@@ -682,297 +633,6 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
         }
     }
 
-    private string LostMicrophoneNames() => string.Join(", ", _microphones.Lost.Select(d => d.DisplayName));
-
-    /// <summary>
-    /// Every 30 s: a connected speaker or headset that lost its microphone gets a notification (click it, or use the
-    /// tray menu, to restore) or, if chosen in settings, is repaired right away.
-    /// </summary>
-    private async Task CheckMicrophonesAsync()
-    {
-        if (!_settings.WatchMicrophone)
-        {
-            _microphones.Clear();
-            return;
-        }
-
-        if (_microphoneChecking || _audioRestarting || _busy.Count > 0)
-        {
-            return;
-        }
-
-        _microphoneChecking = true;
-        try
-        {
-            int before = _microphones.Lost.Count;
-            var lostBefore = _microphones.Lost.Select(d => d.Key).ToHashSet();
-            var found = await _microphones.CheckAsync();
-            if (_audioRestarting || _busy.Count > 0)
-            {
-                _microphones.Clear(); // a reconnect started meanwhile: what was seen is no longer true
-                return;
-            }
-
-            foreach (var device in _microphones.JustConnectedWithoutMicrophone)
-            {
-                _ = RestartHandsFreeAsync(device);
-            }
-
-            // A device that is no longer "lost" got its microphone back or disconnected. Right after a repair that is the
-            // repair's own reconnect; later it is the user turning the device off and on — a fresh start, so it may be
-            // repaired again without waiting (that is what helped when repeated repairs alone did not).
-            if (DateTime.UtcNow - _audioRepairEndedAt > TimeSpan.FromSeconds(45))
-            {
-                foreach (string key in lostBefore.Except(_microphones.Lost.Select(d => d.Key)))
-                {
-                    _microphoneHandledAt.Remove(key);
-                }
-            }
-
-            if (_microphones.Lost.Count != before)
-            {
-                RebuildMenu();
-            }
-
-            // Devices whose automatic repair waits for the microphone to be free, as long as they still miss it.
-            var lostKeys = _microphones.Lost.Select(d => d.Key).ToHashSet();
-            _microphoneRepairPending.IntersectWith(lostKeys);
-            var candidates = found
-                .Concat(_microphones.Lost.Where(d => _microphoneRepairPending.Contains(d.Key)))
-                .DistinctBy(d => d.Key)
-                .ToList();
-            if (candidates.Count == 0)
-            {
-                _microphoneWasBusy = false;
-                return;
-            }
-
-            // The repair reconnects the device, so the watcher sees it as a new loss when the repair did not help: without
-            // a limit, "restore automatically" would restart Windows audio every couple of minutes for as long as the
-            // microphone stays away. So: one automatic attempt per device per 15 minutes, and no repeated notifications.
-            var now = DateTime.UtcNow;
-            var fresh = candidates.Where(d => !_microphoneHandledAt.TryGetValue(d.Key, out var at) || now - at >= MicrophoneRetryAfter).ToList();
-            if (fresh.Count == 0)
-            {
-                Log.Info($"Lost microphone ({string.Join(", ", candidates.Select(d => d.DisplayName))}): already handled a moment ago, leaving it");
-                return;
-            }
-
-            string names = string.Join(", ", fresh.Select(d => d.DisplayName));
-            bool automatic = _settings.RestoreMicrophoneAutomatically && PrivilegedActions.CanRestartWindowsAudioSilently;
-            if (automatic && !MicrophoneIsFree(names))
-            {
-                _microphoneRepairPending.UnionWith(fresh.Select(d => d.Key));
-                return;
-            }
-
-            _microphoneRepairPending.Clear();
-
-            foreach (var device in fresh)
-            {
-                _microphoneHandledAt[device.Key] = now;
-            }
-
-            if (automatic)
-            {
-                Log.Info($"Lost microphone ({names}): restoring automatically");
-                Notify(Strings.MicrophoneLostTitle, Strings.MicrophoneLostFixing(names), ToolTipIcon.Info, force: true);
-                await RestartAudioAsync();
-            }
-            else
-            {
-                Log.Info($"Lost microphone ({names}): notifying");
-                Notify(Strings.MicrophoneLostTitle, Strings.MicrophoneLostText(names), ToolTipIcon.Warning, force: true,
-                    onClick: () => _ = RestartAudioAsync(confirm: true));
-            }
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Failed to check the microphones", ex);
-        }
-        finally
-        {
-            _microphoneChecking = false;
-        }
-    }
-
-    /// <summary>
-    /// A speaker or headset that has just connected without its microphone: Windows loaded the Hands-Free driver but
-    /// did not finish the Hands-Free connection with the device, and does not try again. Restarting only that profile
-    /// brings the microphone in a couple of seconds; music keeps playing and Windows audio is not restarted. Once per
-    /// connection, only through the background service (no UAC prompt out of the blue), and not during a call.
-    /// </summary>
-    private async Task RestartHandsFreeAsync(SavedDevice device)
-    {
-        if (ServiceInstaller.GetState() != ServiceState.Running)
-        {
-            return;
-        }
-
-        _microphones.MarkNudged(device.Address);
-        try
-        {
-            // The microphone usually appears within seconds of connecting: give it time first.
-            await Task.Delay(TimeSpan.FromSeconds(15));
-            if (!_settings.WatchMicrophone || _audioRestarting || _busy.Contains(device.Key))
-            {
-                return;
-            }
-
-            if (!await MicrophoneWatcher.IsWithoutMicrophoneAsync(device.Address))
-            {
-                Log.Info($"[{device.DisplayName}] the microphone appeared by itself after connecting");
-                return;
-            }
-
-            if (MicrophoneUse.AppsRecording() is { Count: > 0 } apps)
-            {
-                Log.Info($"[{device.DisplayName}] connected without a microphone, but {string.Join(", ", apps)} is recording: leaving it");
-                return;
-            }
-
-            var installed = await Task.Run(() => NativeBluetooth.TryGetInstalledServices(device.Address));
-            Guid? profile = installed?.Contains(NativeBluetooth.HandsFreeServiceClass) == true ? NativeBluetooth.HandsFreeServiceClass
-                : installed?.Contains(NativeBluetooth.HeadsetServiceClass) == true ? NativeBluetooth.HeadsetServiceClass
-                : null;
-            if (profile is not { } service)
-            {
-                return;
-            }
-
-            Log.Info($"[{device.DisplayName}] connected without a microphone: restarting its Hands-Free profile");
-            int error = await PrivilegedActions.ReinstallServicesAsync(device.Address, [service], full: false, CancellationToken.None);
-            if (error != 0)
-            {
-                Log.Info($"[{device.DisplayName}] restarting Hands-Free -> {error}");
-                return;
-            }
-
-            bool? microphone = await AudioEndpoints.WaitForMicrophoneAsync(device, TimeSpan.FromSeconds(15), CancellationToken.None);
-            Log.Info(microphone == true
-                ? $"[{device.DisplayName}] the microphone is there now"
-                : $"[{device.DisplayName}] still no microphone after restarting Hands-Free");
-        }
-        catch (Exception ex)
-        {
-            Log.Error($"Failed to restart Hands-Free of '{device.DisplayName}'", ex);
-        }
-    }
-
-    /// <summary>
-    /// Whether the automatic repair may restart Windows audio now: no app records from a microphone, and none has for
-    /// the last 30 s. Restarting audio during a call cuts the call's sound, and a repair right after the call would
-    /// catch the device switching back from Hands-Free.
-    /// </summary>
-    private bool MicrophoneIsFree(string names)
-    {
-        var apps = MicrophoneUse.AppsRecording();
-        if (apps.Count > 0)
-        {
-            if (!_microphoneWasBusy)
-            {
-                Log.Info($"Lost microphone ({names}): repair postponed, the microphone is in use by {string.Join(", ", apps)}");
-            }
-
-            _microphoneWasBusy = true;
-            return false;
-        }
-
-        if (_microphoneWasBusy)
-        {
-            _microphoneWasBusy = false;
-            _microphoneFreedAt = DateTime.UtcNow;
-            Log.Info($"Lost microphone ({names}): the microphone is free, checking again in {MicrophoneFreeFor.TotalSeconds:0} s");
-            return false;
-        }
-
-        // The timer ticks every 30 s; a few seconds of slack so that the next tick counts.
-        return DateTime.UtcNow - _microphoneFreedAt >= MicrophoneFreeFor - TimeSpan.FromSeconds(5);
-    }
-
-    /// <summary>
-    /// Restarts the Windows audio services, then reconnects the selected speakers and headsets that are connected:
-    /// what helps when sound and the microphone stop working everywhere and otherwise only a reboot would.
-    /// </summary>
-    private async Task RestartAudioAsync(bool confirm = false)
-    {
-        if (_audioRestarting)
-        {
-            return;
-        }
-
-        // Asked from the menu or a notification during a call: restarting audio cuts the call's sound for a few seconds.
-        if (confirm && MicrophoneUse.AppsRecording() is { Count: > 0 } apps)
-        {
-            Log.Info($"Restart Windows audio asked while the microphone is in use by {string.Join(", ", apps)}");
-            var answer = MessageBox.Show(Strings.AudioRestartDuringCall(string.Join(", ", apps)), Strings.TrayRestartAudio,
-                MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2);
-            if (answer != DialogResult.Yes)
-            {
-                Log.Info("Restart Windows audio: cancelled");
-                return;
-            }
-        }
-
-        _audioRestarting = true;
-        var lost = _microphones.Lost.ToList();
-        RebuildMenu();
-        try
-        {
-            Log.Info("Restarting Windows audio");
-            int error = await PrivilegedActions.RestartWindowsAudioAsync();
-            Log.Info($"Restart Windows audio -> {error}");
-            if (error != 0)
-            {
-                Notify(Strings.NotifyFailed, Strings.AudioRestartFailed(new System.ComponentModel.Win32Exception(error).Message), ToolTipIcon.Warning, force: true);
-                return;
-            }
-
-            // Bluetooth audio devices reconnect their audio endpoints to the restarted services.
-            var audioDevices = _settings.Devices
-                .Where(d => !d.IsLowEnergy && _monitor.IsConnected(d) == true && IsAudioDevice(d))
-                .Concat(lost) // also the ones not selected in settings
-                .DistinctBy(d => d.Key)
-                .ToList();
-            Notify(Strings.NotifyDone, audioDevices.Count > 0 ? Strings.AudioRestartedReconnecting : Strings.AudioRestarted, ToolTipIcon.Info);
-            foreach (var device in audioDevices)
-            {
-                await ReconnectAsync(device);
-            }
-        }
-        catch (OperationCanceledException)
-        {
-            // UAC prompt declined.
-        }
-        catch (Exception ex)
-        {
-            Log.Error("Failed to restart Windows audio", ex);
-            Notify(Strings.NotifyError, ex.Message, ToolTipIcon.Error, force: true);
-        }
-        finally
-        {
-            _audioRestarting = false;
-            _audioRepairEndedAt = DateTime.UtcNow;
-            _microphones.Restart();
-            _ = RecheckMicrophonesAsync();
-            RebuildMenu();
-        }
-    }
-
-    /// <summary>After a repair: update the menu item without waiting for the next two timer checks.</summary>
-    private async Task RecheckMicrophonesAsync()
-    {
-        await Task.Delay(TimeSpan.FromSeconds(5));
-        await CheckMicrophonesAsync();
-    }
-
-    private static bool IsAudioDevice(SavedDevice device)
-    {
-        var installed = NativeBluetooth.TryGetInstalledServices(device.Address);
-        return installed is not null
-               && (NativeBluetooth.HasMicrophoneProfile(installed) || installed.Contains(NativeBluetooth.A2dpSinkServiceClass));
-    }
-
     private static void OpenLog(string path)
     {
         try
@@ -1014,7 +674,7 @@ internal sealed partial class TrayApplicationContext : ApplicationContext
             _localRemapper?.Dispose();
             _topRowWatcher?.Dispose();
             _batteryTimer.Dispose();
-            _microphoneTimer.Dispose();
+            _cableTimer.Dispose();
             _updateTimer.Dispose();
             _trayRetryTimer.Dispose();
             _shellWindow.Dispose();

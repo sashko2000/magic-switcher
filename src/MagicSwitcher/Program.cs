@@ -74,11 +74,6 @@ internal static class Program
             return StatusOverlay.RunOverlay();
         }
 
-        if (Has(args, WindowsAudio.RestartArgument))
-        {
-            return WindowsAudio.Restart();
-        }
-
         if (Has(args, PrivilegedActions.ReinstallArgument))
         {
             return PrivilegedActions.RunReinstallElevated(args);

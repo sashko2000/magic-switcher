@@ -207,83 +207,8 @@
   <data name="SettingsTitle" xml:space="preserve">
     <value>MagicSwitcher — settings</value>
   </data>
-  <data name="SettingsHint" xml:space="preserve">
-    <value>Check the devices (keyboards, speakers, headphones…) to show under “Other devices” in the tray menu. Clicking a menu item connects the device; if it is already connected, it is disconnected and connected again. The device must be paired with this computer beforehand.</value>
-  </data>
-  <data name="ColumnDevice" xml:space="preserve">
-    <value>Device</value>
-  </data>
-  <data name="ColumnAddress" xml:space="preserve">
-    <value>Address</value>
-  </data>
-  <data name="ColumnType" xml:space="preserve">
-    <value>Type</value>
-  </data>
-  <data name="ColumnStatus" xml:space="preserve">
-    <value>Status</value>
-  </data>
-  <data name="SettingsRefresh" xml:space="preserve">
-    <value>Refresh list</value>
-  </data>
-  <data name="SettingsSearching" xml:space="preserve">
-    <value>Searching for paired devices…</value>
-  </data>
-  <data name="SettingsNoneFound" xml:space="preserve">
-    <value>No paired devices found. Pair a device in Windows Settings.</value>
-  </data>
-  <data name="SettingsFoundCount" xml:space="preserve">
-    <value>Devices found: {0}. Select a device to configure its services.</value>
-  </data>
-  <data name="SettingsError" xml:space="preserve">
-    <value>Error: {0}</value>
-  </data>
-  <data name="StatusConnected" xml:space="preserve">
-    <value>Connected</value>
-  </data>
-  <data name="StatusNotConnected" xml:space="preserve">
-    <value>Not connected</value>
-  </data>
   <data name="StatusNotFound" xml:space="preserve">
     <value>Not found</value>
-  </data>
-  <data name="ServicesGroup" xml:space="preserve">
-    <value>Services to reconnect</value>
-  </data>
-  <data name="ServicesGroupFor" xml:space="preserve">
-    <value>Services to reconnect: {0}</value>
-  </data>
-  <data name="ServicesGroupBle" xml:space="preserve">
-    <value>Services to reconnect: {0} — not applicable to BLE</value>
-  </data>
-  <data name="ServicesGroupLoading" xml:space="preserve">
-    <value>Services to reconnect: {0} — loading…</value>
-  </data>
-  <data name="ServicesGroupNotFound" xml:space="preserve">
-    <value>Services to reconnect: {0} — device not found</value>
-  </data>
-  <data name="ServicesAuto" xml:space="preserve">
-    <value>Automatic (keyboard/mouse — HID, speaker/headphones — all audio profiles)</value>
-  </data>
-  <data name="ServicesNote" xml:space="preserve">
-    <value>Each service takes about 3 s to reconnect. For a speaker or headset, all audio profiles are reconnected: the microphone (Hands-Free) often comes back only after a full reconnect. After reconnecting, the app checks that the microphone is there.</value>
-  </data>
-  <data name="ServiceVendor" xml:space="preserve">
-    <value>{0} (vendor-specific)</value>
-  </data>
-  <data name="ServiceHintHid" xml:space="preserve">
-    <value>keyboard/mouse</value>
-  </data>
-  <data name="ServiceHintAudio" xml:space="preserve">
-    <value>audio</value>
-  </data>
-  <data name="ServiceHintMicrophone" xml:space="preserve">
-    <value>microphone</value>
-  </data>
-  <data name="ServiceHintControls" xml:space="preserve">
-    <value>controls</value>
-  </data>
-  <data name="SettingsTimeout" xml:space="preserve">
-    <value>Connection timeout, s:</value>
   </data>
   <data name="SettingsNotifications" xml:space="preserve">
     <value>Show notifications on successful connection</value>
@@ -357,32 +282,11 @@
   <data name="ServiceFailed" xml:space="preserve">
     <value>Failed: {0}</value>
   </data>
-  <data name="ServiceHintDeviceInfo" xml:space="preserve">
-    <value>device identification</value>
-  </data>
   <data name="RestoreAtStartupNote" xml:space="preserve">
     <value>Also on the Windows sign-in screen. If another device took it over, it is paired again without a dialog. Needs the background service.</value>
   </data>
   <data name="ResultNoMicrophone" xml:space="preserve">
     <value>“{0}” is connected, but its microphone did not come back. Turn the device off and on, then try again.</value>
-  </data>
-  <data name="TrayRestartAudio" xml:space="preserve">
-    <value>Restart Windows audio</value>
-  </data>
-  <data name="TrayRestartingAudio" xml:space="preserve">
-    <value>Restarting Windows audio…</value>
-  </data>
-  <data name="TrayRestartAudioTooltip" xml:space="preserve">
-    <value>When sound or the microphone stops working: restarts the Windows audio services and the Bluetooth audio of the audio processor (Intel Smart Sound), then reconnects the selected speakers and headsets.</value>
-  </data>
-  <data name="AudioRestarted" xml:space="preserve">
-    <value>Windows audio has been restarted.</value>
-  </data>
-  <data name="AudioRestartedReconnecting" xml:space="preserve">
-    <value>Windows audio has been restarted. Reconnecting the speakers and headsets…</value>
-  </data>
-  <data name="AudioRestartFailed" xml:space="preserve">
-    <value>Could not restart Windows audio: {0}</value>
   </data>
   <data name="AppleFnSignInNote" xml:space="preserve">
     <value>Fn+Esc switches the top row between F-keys and media keys at any time. In the F-keys mode F3–F12 work without Fn; F1 and F2 always need Fn (Apple’s driver keeps the brightness keys to itself). On the sign-in and lock screens the top row sends media keys.</value>
@@ -426,9 +330,6 @@
   <data name="TabGeneral" xml:space="preserve">
     <value>General</value>
   </data>
-  <data name="TabExperimental" xml:space="preserve">
-    <value>Other devices (experimental)</value>
-  </data>
   <data name="KeyboardLabel" xml:space="preserve">
     <value>Keyboard:</value>
   </data>
@@ -437,24 +338,6 @@
   </data>
   <data name="KeyboardHint" xml:space="preserve">
     <value>The keyboard gets a “Connect” item in the tray menu: it brings the keyboard to this computer after another device used it. Double-clicking the tray icon does the same.</value>
-  </data>
-  <data name="ExperimentalNote" xml:space="preserve">
-    <value>Experimental: one-click reconnect for other Bluetooth devices — speakers, headphones, other keyboards and mice. It depends on the device and does not work with every one.</value>
-  </data>
-  <data name="SettingsWatchMicrophone" xml:space="preserve">
-    <value>Notify when a Bluetooth speaker or headset loses its microphone</value>
-  </data>
-  <data name="SettingsRestoreMicrophone" xml:space="preserve">
-    <value>Restore the microphone automatically</value>
-  </data>
-  <data name="SettingsRestoreMicrophoneNote" xml:space="preserve">
-    <value>Restarts Windows audio: sound in all apps is interrupted for a few seconds, also during a call. Needs the background service; without it you get the notification.</value>
-  </data>
-  <data name="MicrophoneLostTitle" xml:space="preserve">
-    <value>Microphone lost</value>
-  </data>
-  <data name="MicrophoneLostText" xml:space="preserve">
-    <value>“{0}” is connected without its microphone. Click here, or choose “Restore the microphone” in the tray menu, to bring it back (sound is interrupted for a few seconds).</value>
   </data>
   <data name="SettingsCheckUpdates" xml:space="preserve">
     <value>Check for updates once a day (installed only when you click)</value>
@@ -486,22 +369,8 @@
   <data name="UpdateFailed" xml:space="preserve">
     <value>The update was not installed: {0}</value>
   </data>
-  <data name="AudioRestartDuringCall" xml:space="preserve">
-    <value>{0} is using the microphone right now, probably for a call.
-
-Restarting Windows audio cuts the sound in all apps for a few seconds, the call included. Restart now?</value>
-  </data>
-  <data name="MicrophoneLostFixing" xml:space="preserve">
-    <value>“{0}” lost its microphone. Restarting Windows audio to bring it back…</value>
-  </data>
-  <data name="TrayRestoreMicrophone" xml:space="preserve">
-    <value>Restore the microphone of “{0}”</value>
-  </data>
   <data name="PullHint" xml:space="preserve">
     <value>If the keyboard is asleep, press a key. If it is connected to another device, turn it off and on now.</value>
-  </data>
-  <data name="TrayOtherDevices" xml:space="preserve">
-    <value>Other devices</value>
   </data>
   <data name="TrayTroubleshooting" xml:space="preserve">
     <value>Troubleshooting</value>

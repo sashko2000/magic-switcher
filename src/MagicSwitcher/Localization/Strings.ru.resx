@@ -207,83 +207,8 @@
   <data name="SettingsTitle" xml:space="preserve">
     <value>MagicSwitcher — настройки</value>
   </data>
-  <data name="SettingsHint" xml:space="preserve">
-    <value>Отметьте устройства (клавиатуры, колонки, наушники…), которые нужно показывать в разделе «Другие устройства» меню трея. Клик по пункту подключает устройство, а если оно уже подключено — отключает и подключает заново. Устройство должно быть заранее сопряжено с этим компьютером.</value>
-  </data>
-  <data name="ColumnDevice" xml:space="preserve">
-    <value>Устройство</value>
-  </data>
-  <data name="ColumnAddress" xml:space="preserve">
-    <value>Адрес</value>
-  </data>
-  <data name="ColumnType" xml:space="preserve">
-    <value>Тип</value>
-  </data>
-  <data name="ColumnStatus" xml:space="preserve">
-    <value>Состояние</value>
-  </data>
-  <data name="SettingsRefresh" xml:space="preserve">
-    <value>Обновить список</value>
-  </data>
-  <data name="SettingsSearching" xml:space="preserve">
-    <value>Поиск сопряжённых устройств…</value>
-  </data>
-  <data name="SettingsNoneFound" xml:space="preserve">
-    <value>Сопряжённых устройств не найдено. Выполните сопряжение в параметрах Windows.</value>
-  </data>
-  <data name="SettingsFoundCount" xml:space="preserve">
-    <value>Найдено устройств: {0}. Выделите устройство, чтобы настроить сервисы.</value>
-  </data>
-  <data name="SettingsError" xml:space="preserve">
-    <value>Ошибка: {0}</value>
-  </data>
-  <data name="StatusConnected" xml:space="preserve">
-    <value>Подключено</value>
-  </data>
-  <data name="StatusNotConnected" xml:space="preserve">
-    <value>Не подключено</value>
-  </data>
   <data name="StatusNotFound" xml:space="preserve">
     <value>Не найдено</value>
-  </data>
-  <data name="ServicesGroup" xml:space="preserve">
-    <value>Сервисы для переподключения</value>
-  </data>
-  <data name="ServicesGroupFor" xml:space="preserve">
-    <value>Сервисы для переподключения: {0}</value>
-  </data>
-  <data name="ServicesGroupBle" xml:space="preserve">
-    <value>Сервисы для переподключения: {0} — не применяется для BLE</value>
-  </data>
-  <data name="ServicesGroupLoading" xml:space="preserve">
-    <value>Сервисы для переподключения: {0} — загрузка…</value>
-  </data>
-  <data name="ServicesGroupNotFound" xml:space="preserve">
-    <value>Сервисы для переподключения: {0} — устройство не найдено</value>
-  </data>
-  <data name="ServicesAuto" xml:space="preserve">
-    <value>Автоматически (клавиатура/мышь — HID, колонка/наушники — все аудиопрофили)</value>
-  </data>
-  <data name="ServicesNote" xml:space="preserve">
-    <value>Каждый сервис переподключается ≈ 3 с. У колонки или гарнитуры переподключаются все аудиопрофили: микрофон (Hands-Free) часто возвращается только после полного переподключения. После переподключения программа проверяет, что микрофон появился.</value>
-  </data>
-  <data name="ServiceVendor" xml:space="preserve">
-    <value>{0} (служебный)</value>
-  </data>
-  <data name="ServiceHintHid" xml:space="preserve">
-    <value>клавиатура/мышь</value>
-  </data>
-  <data name="ServiceHintAudio" xml:space="preserve">
-    <value>звук</value>
-  </data>
-  <data name="ServiceHintMicrophone" xml:space="preserve">
-    <value>микрофон</value>
-  </data>
-  <data name="ServiceHintControls" xml:space="preserve">
-    <value>управление</value>
-  </data>
-  <data name="SettingsTimeout" xml:space="preserve">
-    <value>Таймаут подключения, сек:</value>
   </data>
   <data name="SettingsNotifications" xml:space="preserve">
     <value>Показывать уведомления об успешном подключении</value>
@@ -357,32 +282,11 @@
   <data name="ServiceFailed" xml:space="preserve">
     <value>Ошибка: {0}</value>
   </data>
-  <data name="ServiceHintDeviceInfo" xml:space="preserve">
-    <value>идентификация устройства</value>
-  </data>
   <data name="RestoreAtStartupNote" xml:space="preserve">
     <value>В том числе на экране входа Windows. Если устройство забрал другой хост, пара создаётся заново без диалога. Нужна фоновая служба.</value>
   </data>
   <data name="ResultNoMicrophone" xml:space="preserve">
     <value>«{0}» подключено, но микрофон не вернулся. Выключите и включите устройство, затем попробуйте ещё раз.</value>
-  </data>
-  <data name="TrayRestartAudio" xml:space="preserve">
-    <value>Перезапустить звук Windows</value>
-  </data>
-  <data name="TrayRestartingAudio" xml:space="preserve">
-    <value>Перезапуск звука Windows…</value>
-  </data>
-  <data name="TrayRestartAudioTooltip" xml:space="preserve">
-    <value>Если пропал звук или микрофон: перезапускает службы звука Windows и Bluetooth-звук звукового процессора (Intel Smart Sound), затем переподключает выбранные колонки и гарнитуры.</value>
-  </data>
-  <data name="AudioRestarted" xml:space="preserve">
-    <value>Звук Windows перезапущен.</value>
-  </data>
-  <data name="AudioRestartedReconnecting" xml:space="preserve">
-    <value>Звук Windows перезапущен. Переподключаю колонки и гарнитуры…</value>
-  </data>
-  <data name="AudioRestartFailed" xml:space="preserve">
-    <value>Не удалось перезапустить звук Windows: {0}</value>
   </data>
   <data name="AppleFnSignInNote" xml:space="preserve">
     <value>Fn+Esc в любой момент переключает верхний ряд между F-клавишами и медиаклавишами. В режиме F-клавиш F3–F12 работают без Fn; для F1 и F2 Fn нужна всегда (драйвер Apple забирает клавиши яркости себе). На экранах входа и блокировки верхний ряд — медиаклавиши.</value>
@@ -426,9 +330,6 @@
   <data name="TabGeneral" xml:space="preserve">
     <value>Общие</value>
   </data>
-  <data name="TabExperimental" xml:space="preserve">
-    <value>Другие устройства (эксперимент)</value>
-  </data>
   <data name="KeyboardLabel" xml:space="preserve">
     <value>Клавиатура:</value>
   </data>
@@ -437,24 +338,6 @@
   </data>
   <data name="KeyboardHint" xml:space="preserve">
     <value>У клавиатуры появляется пункт «Подключить» в меню трея: он возвращает клавиатуру на этот компьютер после другого устройства. То же делает двойной щелчок по значку.</value>
-  </data>
-  <data name="ExperimentalNote" xml:space="preserve">
-    <value>Эксперимент: переподключение других Bluetooth-устройств в один клик — колонок, наушников, других клавиатур и мышей. Зависит от устройства и работает не со всеми.</value>
-  </data>
-  <data name="SettingsWatchMicrophone" xml:space="preserve">
-    <value>Уведомлять, когда Bluetooth-колонка или гарнитура теряет микрофон</value>
-  </data>
-  <data name="SettingsRestoreMicrophone" xml:space="preserve">
-    <value>Восстанавливать микрофон автоматически</value>
-  </data>
-  <data name="SettingsRestoreMicrophoneNote" xml:space="preserve">
-    <value>Перезапускает звук Windows: звук во всех приложениях прерывается на несколько секунд, в том числе во время звонка. Нужна фоновая служба; без неё будет показано уведомление.</value>
-  </data>
-  <data name="MicrophoneLostTitle" xml:space="preserve">
-    <value>Пропал микрофон</value>
-  </data>
-  <data name="MicrophoneLostText" xml:space="preserve">
-    <value>«{0}» подключено без микрофона. Нажмите здесь или выберите «Вернуть микрофон» в меню значка, чтобы восстановить его (звук прервётся на несколько секунд).</value>
   </data>
   <data name="SettingsCheckUpdates" xml:space="preserve">
     <value>Проверять обновления раз в день (устанавливаются только по вашему щелчку)</value>
@@ -486,22 +369,8 @@
   <data name="UpdateFailed" xml:space="preserve">
     <value>Обновление не установлено: {0}</value>
   </data>
-  <data name="AudioRestartDuringCall" xml:space="preserve">
-    <value>{0} сейчас пользуется микрофоном — вероятно, идёт звонок.
-
-Перезапуск звука Windows прервёт звук во всех приложениях на несколько секунд, в том числе в звонке. Перезапустить сейчас?</value>
-  </data>
-  <data name="MicrophoneLostFixing" xml:space="preserve">
-    <value>«{0}» потеряло микрофон. Перезапускаю звук Windows, чтобы его вернуть…</value>
-  </data>
-  <data name="TrayRestoreMicrophone" xml:space="preserve">
-    <value>Вернуть микрофон «{0}»</value>
-  </data>
   <data name="PullHint" xml:space="preserve">
     <value>Если клавиатура спит — нажмите клавишу. Если она подключена к другому устройству — выключите и включите её сейчас.</value>
-  </data>
-  <data name="TrayOtherDevices" xml:space="preserve">
-    <value>Другие устройства</value>
   </data>
   <data name="TrayTroubleshooting" xml:space="preserve">
     <value>Диагностика</value>

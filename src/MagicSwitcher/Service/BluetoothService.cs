@@ -192,13 +192,6 @@ internal sealed class BluetoothService
                 return ServiceResponse.Success(1);
             }
 
-            case ServiceCommands.RestartAudio:
-            {
-                Log.Info("Request: restart Windows audio");
-                int error = await Task.Run(WindowsAudio.Restart, ct);
-                return new ServiceResponse { Ok = error == 0, Code = error };
-            }
-
             default:
                 return ServiceResponse.Failure($"Unknown command '{request.Command}'.");
         }

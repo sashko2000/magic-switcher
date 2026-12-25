@@ -185,35 +185,6 @@ internal static class PrivilegedActions
         return response.Ok ? true : throw new InvalidOperationException(response.Message);
     }
 
-    /// <summary>Windows audio can be restarted without a UAC prompt (through the service, or this process is elevated).</summary>
-    public static bool CanRestartWindowsAudioSilently =>
-        ServiceInstaller.GetState() == ServiceState.Running || Elevation.IsElevated;
-
-    /// <summary>Restarts the Windows audio services: through the service, or with a UAC prompt. Returns a Win32 error code.</summary>
-    public static async Task<int> RestartWindowsAudioAsync()
-    {
-        try
-        {
-            var response = await SendOrNullAsync(new ServiceRequest { Command = ServiceCommands.RestartAudio }, TimeSpan.FromMinutes(2));
-            if (response is not null)
-            {
-                return response.Code;
-            }
-        }
-        catch (Exception ex) when (ex is IOException or TimeoutException)
-        {
-            Log.Error("The service failed to restart Windows audio; trying with UAC", ex);
-        }
-
-        if (Elevation.IsElevated)
-        {
-            return await Task.Run(WindowsAudio.Restart);
-        }
-
-        string exe = Environment.ProcessPath ?? throw new InvalidOperationException("Unknown executable path.");
-        return await Elevation.RunAsAdminAsync(exe, WindowsAudio.RestartArgument); // throws OperationCanceledException if declined
-    }
-
     private static async Task<ServiceResponse?> SendOrNullAsync(ServiceRequest request, TimeSpan timeout, IProgress<string>? progress = null) =>
         ServiceInstaller.GetState() == ServiceState.Running
             ? await ServicePipe.SendAsync(request, timeout, progress, TimeSpan.FromSeconds(2))

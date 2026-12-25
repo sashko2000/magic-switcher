@@ -19,8 +19,6 @@ internal static class ServiceCommands
     public const string Pull = "pull";
     public const string AppleInstall = "apple-install";
     public const string AppleFn = "apple-fn";
-    /// <summary>Restarts the Windows audio services.</summary>
-    public const string RestartAudio = "restart-audio";
     /// <summary>Stops the service and its helpers: the installer is about to replace the files (it starts the service again).</summary>
     public const string Shutdown = "shutdown";
 }
